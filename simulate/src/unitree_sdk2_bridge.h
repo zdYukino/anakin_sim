@@ -13,6 +13,7 @@
 
 #include "param.h"
 #include "physics_joystick.h"
+#include "command_trace.h"
 
 #define MOTOR_SENSOR_NUM 3
 
@@ -184,6 +185,10 @@ public:
                                     m.kp() * (m.q() - mj_data_->sensordata[i]) +
                                     m.kd() * (m.dq() - mj_data_->sensordata[i + num_motor_]);
             }
+            if (command_trace_.enabled()) {
+                command_trace_.record(lowcmd->msg_, mj_data_->time, num_motor_,
+                                      mj_data_->sensordata, mj_data_->ctrl);
+            }
         }
 
         // lowstate
@@ -251,6 +256,7 @@ public:
     std::unique_ptr<LowState_t> lowstate;
     
 private:
+    SimCommandTrace command_trace_;
     unitree::common::RecurrentThreadPtr thread_;
 };
 
