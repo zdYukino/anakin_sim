@@ -10,6 +10,7 @@
 #include <unitree/idl/hg/IMUState_.hpp>
 
 #include <iostream>
+#include <vector>
 
 #include "param.h"
 #include "physics_joystick.h"
@@ -158,6 +159,7 @@ using WirelessController_t = unitree::robot::go2::publisher::WirelessController;
 public:
     RobotBridge(mjModel *model, mjData *data) : UnitreeSDK2BridgeBase(model, data)
     {
+        if (command_trace_.enabled()) trace_sensors_.resize(2 * num_motor_);
         lowcmd = std::make_shared<LowCmd_t>("rt/lowcmd");
         lowstate = std::make_unique<LowState_t>();
         lowstate->joystick = joystick;
@@ -181,13 +183,18 @@ public:
             std::lock_guard<std::mutex> lock(lowcmd->mutex_);
             for(int i(0); i<num_motor_; i++) {
                 auto & m = lowcmd->msg_.motor_cmd()[i];
-                mj_data_->ctrl[i] = m.tau() +
-                                    m.kp() * (m.q() - mj_data_->sensordata[i]) +
-                                    m.kd() * (m.dq() - mj_data_->sensordata[i + num_motor_]);
+                const auto q = mj_data_->sensordata[i];
+                const auto dq = mj_data_->sensordata[i + num_motor_];
+                mj_data_->ctrl[i] = m.tau() + m.kp() * (m.q() - q) + m.kd() * (m.dq() - dq);
+                // Physics may advance before serialization. Keep the exact PD inputs.
+                if (command_trace_.enabled()) {
+                    trace_sensors_[i] = q;
+                    trace_sensors_[i + num_motor_] = dq;
+                }
             }
             if (command_trace_.enabled()) {
                 command_trace_.record(lowcmd->msg_, mj_data_->time, num_motor_,
-                                      mj_data_->sensordata, mj_data_->ctrl);
+                                      trace_sensors_.data(), mj_data_->ctrl);
             }
         }
 
@@ -257,6 +264,7 @@ public:
     
 private:
     SimCommandTrace command_trace_;
+    std::vector<mjtNum> trace_sensors_;
     unitree::common::RecurrentThreadPtr thread_;
 };
 
