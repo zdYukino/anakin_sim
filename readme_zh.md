@@ -39,7 +39,7 @@
 ### 1. 依赖
 
 ```bash
-sudo apt install libyaml-cpp-dev libspdlog-dev libboost-all-dev libglfw3-dev
+sudo apt install libyaml-cpp-dev libspdlog-dev libboost-all-dev libglfw3-dev libsdl2-dev
 ```
 
 #### unitree_sdk2
@@ -331,3 +331,7 @@ source ~/unitree_ros2/setup.sh # 使用机器人连接的网卡
 export ROS_DOMAIN_ID=0 # 使用默认的 domain id 
 ./install/stand_go2/bin/stand_go2 # 运行
 ```
+
+## Anakin G1 仿真会话
+
+Anakin 启动器为 C++ 仿真器开启[本机原厂服务模拟和遥控器输入](doc/anakin-session.md)。独立运行且未启用会话时，仍使用上面的手柄设置。

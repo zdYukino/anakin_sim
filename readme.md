@@ -38,7 +38,7 @@ Note:
 ### 1. Dependencies
 
 ```bash
-sudo apt install libyaml-cpp-dev libspdlog-dev libboost-all-dev libglfw3-dev
+sudo apt install libyaml-cpp-dev libspdlog-dev libboost-all-dev libglfw3-dev libsdl2-dev
 ```
 
 #### unitree_sdk2
@@ -324,3 +324,7 @@ source ~/unitree_ros2/setup.sh # Use the network card connected to the robot
 export ROS_DOMAIN_ID=0 # Use the default domain id
 ./install/stand_go2/bin/stand_go2 # Run
 ```
+
+## Anakin G1 session
+
+The Anakin launcher enables [local G1 services and remote input](doc/anakin-session.md) on the C++ simulator. Standalone runs without the session retain the joystick settings above.

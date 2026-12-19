@@ -15,6 +15,7 @@
 #include "param.h"
 #include "physics_joystick.h"
 #include "command_trace.h"
+#include "sim_session.h"
 
 #define MOTOR_SENSOR_NUM 3
 
@@ -28,7 +29,11 @@ public:
         if(param::config.print_scene_information == 1) {
             printSceneInformation();
         }
-        if(param::config.use_joystick == 1) {
+        if (const char* path = std::getenv("ANAKIN_SIM_AUTH_SOCKET")) {
+            if (param::config.robot != "g1" || param::config.interface != "lo" || param::config.domain_id <= 0)
+                throw std::invalid_argument("Anakin Sim requires G1 loopback on its own DDS domain");
+            session = std::make_unique<anakin_sim::Session>(path, std::getenv("ANAKIN_SIM_REMOTE_SOCKET"));
+        } else if(param::config.use_joystick == 1) {
             if(param::config.joystick_type == "xbox") {
                 joystick = std::make_shared<XBoxJoystick>(param::config.joystick_device, param::config.joystick_bits);
             } else if(param::config.joystick_type == "switch") {
@@ -41,6 +46,7 @@ public:
 
     }
 
+    std::unique_ptr<anakin_sim::Session> session;
     virtual void start() {}
 
     void printSceneInformation()
@@ -163,7 +169,8 @@ public:
         lowcmd = std::make_shared<LowCmd_t>("rt/lowcmd");
         lowstate = std::make_unique<LowState_t>();
         lowstate->joystick = joystick;
-        highstate = std::make_unique<HighState_t>();
+        const char* topic = session ? std::getenv("ANAKIN_SIM_ODOMETRY_TOPIC") : nullptr;
+        highstate = std::make_unique<HighState_t>(topic ? topic : session ? "rt/odommodestate" : "rt/sportmodestate");
         wireless_controller = std::make_unique<WirelessController_t>();
         wireless_controller->joystick = joystick;
     }
@@ -234,6 +241,7 @@ public:
                 lowstate->msg_.imu_state().accelerometer()[2] = mj_data_->sensordata[imu_acc_adr_ + 2];
             }
             
+            if (session) lowstate->msg_.wireless_remote() = session->packet();
             lowstate->msg_.tick() = std::round(mj_data_->time / 1e-3);
             lowstate->unlockAndPublish();
         }

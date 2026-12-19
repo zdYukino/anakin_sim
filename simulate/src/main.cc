@@ -609,6 +609,10 @@ void *UnitreeSdk2BridgeThread(void *arg)
     interface = std::make_unique<Go2Bridge>(m, d);
   }
   interface->start();
+  while (interface->session) {
+    interface->session->poll();
+    usleep(4000);
+  }
   
   while (true)
   {
